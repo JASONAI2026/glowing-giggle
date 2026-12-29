@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>智能彩票数据统计分析系统</title>
+<style>
+  :root { --primary: #d32f2f; --secondary: #1565c0; }
+  body { font-family: system-ui, sans-serif; background: #f4f6f8; margin: 0; padding: 20px; color: #222; }
+  .box { max-width: 650px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+  .tabs { display: flex; margin-bottom: 20px; border-bottom: 2px solid #eee; }
+  .tab { flex: 1; text-align: center; padding: 15px 0; font-size: 18px; font-weight: bold; cursor: pointer; color: #666; transition: 0.3s; }
+  .tab.active { color: #e65100; border-bottom: 3px solid #e65100; }
+  .content { display: none; }
+  .content.active { display: block; }
+  button.btn-run { background: #e65100; color: #fff; border: 0; border-radius: 8px; padding: 15px; font-size: 18px; cursor: pointer; width: 100%; font-weight: bold; box-shadow: 0 4px 10px rgba(230,81,0,.3); margin-bottom: 10px; }
+  button.btn-run:disabled { background: #aaa; box-shadow: none; }
+  .switch-box { display: flex; justify-content: center; margin-bottom: 15px; font-size: 14px; font-weight: bold; color: #d32f2f; background: #ffebee; padding: 10px; border-radius: 6px; border: 1px solid #ffcdd2; }
+  .switch-box label { display: flex; align-items: center; cursor: pointer; }
+  .switch-box input { width: 18px; height: 18px; margin-right: 6px; cursor: pointer; }
+  .manual-box { background: #f0f8ff; border: 1px dashed #4a90e2; border-radius: 8px; padding: 10px; margin-bottom: 15px; display: flex; gap: 8px; }
+  .manual-box input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; min-width: 0; }
+  .manual-box button { background: #4a90e2; color: #fff; border: none; border-radius: 6px; padding: 0 15px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+  .status { margin: 15px 0; color: #555; text-align: center; font-weight: bold; font-size: 14px; line-height: 1.5; }
+  .result-card { background: #fff8e1; border-left: 4px solid #ffb300; padding: 15px; border-radius: 8px; margin-top: 15px; display: none; }
+  .rule-tip { font-size: 12px; color: #666; margin-top: 5px; background: #fff; padding: 10px; border-radius: 4px; line-height: 1.6; }
+  .rule-tip span { color: #e65100; font-weight: bold; }
+  .score-board { display: flex; justify-content: space-between; align-items: center; background: #e8f5e9; border: 1px solid #4caf50; padding: 15px; border-radius: 8px; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+  .score-board-left { font-size: 15px; font-weight: bold; color: #1b5e20; line-height: 1.8; }
+  .score-total { font-size: 20px; color: #d32f2f; font-weight: bold; }
+  .score-expense { font-size: 18px; color: #1565c0; font-weight: bold; }
+  .score-profit { font-size: 20px; font-weight: bold; }
+  .profit-plus { color: #2e7d32; }
+  .profit-minus { color: #c62828; }
+  .history-btn { background: #fff; color: #2e7d32; border: 1px solid #4caf50; padding: 6px 12px; border-radius: 4px; font-size: 13px; cursor: pointer; font-weight: bold; white-space: nowrap; }
+  .history-panel { display: none; background: #f1f8e9; border: 1px solid #c8e6c9; border-radius: 8px; padding: 10px; margin-bottom: 15px; max-height: 260px; overflow-y: auto; }
+  .history-item { border-bottom: 1px dashed #c8e6c9; padding: 8px 0; font-size: 13px; color: #333; line-height: 1.6; }
+  .history-item:last-child { border-bottom: none; }
+  .history-item span.highlight { color: #d32f2f; font-weight: bold; }
+  .level-tag { font-size: 11px; font-weight: bold; padding: 1px 5px; border-radius: 3px; margin-left: 5px; color: #fff; }
+  .level-1 { background: #d32f2f; }
+  .level-2 { background: #e65100; }
+  .latest-info { background: #fff3e0; border: 1px solid #ffcc80; padding: 12px; border-radius: 6px; margin-bottom: 12px; font-size: 14px; line-height: 1.8; color: #333; }
+  .latest-info b { color: #e65100; font-size: 15px; }
+  .notice { font-size: 12px; color: #777; margin-top: 5px; }
+  .period-title { font-size: 15px; font-weight: bold; color: #1565c0; margin: 15px 0 10px 0; border-left: 3px solid #1565c0; padding-left: 8px; }
+  .ticket { margin-top: 12px; padding-bottom: 12px; border-bottom: 1px dashed #ccc; }
+  .ticket:last-child { border-bottom: none; }
+  .ticket-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .ticket-title { font-weight: bold; color: #333; }
+  .ticket-cold { border: 2px dashed #ff9800; background: #fffde7; padding: 12px; border-radius: 8px; margin-top: 20px; }
+  .ticket-cold .ticket-title { color: #e65100; font-size: 16px; }
+  .price-tag { font-size: 12px; color: #e65100; font-weight: bold; margin-left: 5px; background: #fff3e0; padding: 2px 6px; border-radius: 4px; border: 1px solid #ffcc80; }
+  .copy-btn { background: #2196f3; color: white; border: none; border-radius: 4px; padding: 4px 12px; font-size: 12px; cursor: pointer; transition: all 0.2s; }
+  .copy-btn:hover { background: #1976d2; }
+  .copy-btn:active { background: #4caf50; }
+  .ball { display: inline-block; width: 30px; height: 30px; line-height: 30px; text-align: center; border-radius: 50%; color: #fff; font-weight: bold; font-size: 15px; margin: 2px; }
+  .red { background: var(--primary); }
+  .blue { background: var(--secondary); }
+  .warn { color: #b71c1c; font-size: 12px; margin-top: 20px; text-align: center; line-height: 1.5; }
+  .pool-info { font-size: 13px; color: #1565c0; background: #e3f2fd; padding: 10px; border-radius: 4px; margin-top: 10px; font-weight: bold; word-break: break-all; }
+  .cold-pool { font-size: 13px; color: #e65100; background: #fff3e0; padding: 10px; border-radius: 4px; margin-top: 10px; font-weight: bold; word-break: break-all; }
+  .custom-box { background: #f3e5f5; border: 1px solid #ce93d8; border-radius: 8px; padding: 15px; margin-top: 20px; }
+  .custom-title { font-weight: bold; color: #6a1b9a; margin-bottom: 10px; font-size: 16px; }
+  .custom-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .custom-controls select { padding: 8px; border-radius: 4px; border: 1px solid #ba68c8; font-size: 15px; font-weight: bold; color: #4a148c; }
+  .custom-controls button { background: #8e24aa; color: white; border: none; padding: 8px 15px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+  .custom-result { display: none; margin-top: 15px; background: #fff; padding: 12px; border-radius: 8px; border: 1px solid #e1bee7; }
+  .custom-result-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+  @media (max-width: 480px) {
+    .manual-box { flex-direction: column; }
+    .manual-box button { padding: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('ssq')">双色球数据统计</div>
+    <div class="tab" onclick="switchTab('dlt')">大乐透数据统计</div>
+  </div>
+
+  <!-- 双色球 -->
+  <div id="tab-ssq" class="content active">
+    <button class="btn-run" onclick="fetchData('ssq')">开始分析双色球</button>
+    <div class="manual-box">
+      <input type="text" id="manualInput-ssq" placeholder="如未同步，手动输入：26125 04 06 10 15 26 27 11">
+      <button onclick="addManualData('ssq')">保存并计算</button>
+    </div>
+    <div id="score-board-ssq" class="score-board" style="display:none;">
+      <div class="score-board-left">
+        累计中奖：<span class="score-total" id="total-ssq">0</span> 元<br>
+        累计支出：<span class="score-expense" id="expense-ssq">0</span> 元<br>
+        累计净盈亏：<span class="score-profit" id="profit-ssq">0</span> 元
+      </div>
+      <button class="history-btn" onclick="toggleHistory('ssq')">查看历史明细 ▾</button>
+    </div>
+    <div id="history-panel-ssq" class="history-panel"></div>
+    <div id="status-ssq" class="status">点击开始拉取历史全量数据</div>
+    <div id="result-ssq" class="result-card">
+      <div class="rule-tip">
+        <span>核心算法：</span>转移频次 + 黄金和值(80-125) + 奇偶大小平衡 + 强制插大号 + 防偏态连号同尾
+      </div>
+      <div id="latest-ssq" class="latest-info"></div>
+      <div id="pool-ssq" class="pool-info"></div>
+      <div id="target-period-title-ssq" class="period-title"></div>
+      <div id="cost-summary-ssq" class="pool-info" style="margin-bottom:12px;"></div>
+      <div id="tickets-ssq"></div>
+      <div id="cold-ticket-ssq" class="ticket-cold"></div>
+      <div class="custom-box">
+        <div class="custom-title">🎯 自定义复式（自动纳入累计支出与中奖）</div>
+        <div class="custom-controls">
+          <span>我要买：</span>
+          <select id="ssq-r-count">
+            <option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11" selected>11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option>
+          </select> 个红球 +
+          <select id="ssq-b-count">
+            <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option>
+          </select> 个蓝球
+          <button onclick="generateCustom('ssq')">生成复式</button>
+        </div>
+        <div id="custom-result-ssq" class="custom-result"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 大乐透 -->
+  <div id="tab-dlt" class="content">
+    <button class="btn-run" onclick="fetchData('dlt')">开始分析大乐透</button>
+    <div class="switch-box">
+      <label><input type="checkbox" id="dlt-append" onchange="updateState('dlt')"> 追加投注（每注3元）</label>
+    </div>
+    <div class="manual-box">
+      <input type="text" id="manualInput-dlt" placeholder="如未同步，手动输入：26126 05 06 22 29 30 05 07">
+      <button onclick="addManualData('dlt')">保存并计算</button>
+    </div>
+    <div id="score-board-dlt" class="score-board" style="display:none;">
+      <div class="score-board-left">
+        累计中奖：<span class="score-total" id="total-dlt">0</span> 元<br>
+        累计支出：<span class="score-expense" id="expense-dlt">0</span> 元<br>
+        累计净盈亏：<span class="score-profit" id="profit-dlt">0</span> 元
+      </div>
+      <button class="history-btn" onclick="toggleHistory('dlt')">查看历史明细 ▾</button>
+    </div>
+    <div id="history-panel-dlt" class="history-panel"></div>
+    <div id="status-dlt" class="status">点击开始拉取历史全量数据</div>
+    <div id="result-dlt" class="result-card">
+      <div class="rule-tip">
+        <span>核心算法：</span>转移频次 + 黄金和值(75-110) + 奇偶大小平衡 + 强制插大号 + 防偏态连号同尾
+      </div>
+      <div id="latest-dlt" class="latest-info"></div>
+      <div id="pool-dlt" class="pool-info"></div>
+      <div id="target-period-title-dlt" class="period-title"></div>
+      <div id="cost-summary-dlt" class="pool-info" style="margin-bottom:12px;"></div>
+      <div id="tickets-dlt"></div>
+      <div id="cold-ticket-dlt" class="ticket-cold"></div>
+      <div class="custom-box">
+        <div class="custom-title">🎯 自定义复式（自动纳入累计支出与中奖）</div>
+        <div class="custom-controls">
+          <span>我要买：</span>
+          <select id="dlt-r-count">
+            <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9" selected>9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option>
+          </select> 个前区 +
+          <select id="dlt-b-count">
+            <option value="2">2</option><option value="3" selected>3</option><option value="4">4</option>
+          </select> 个后区
+          <button onclick="generateCustom('dlt')">生成复式</button>
+        </div>
+        <div id="custom-result-dlt" class="custom-result"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="warn">彩票为独立随机事件，统计概率仅供参考，不保证中奖，请理性购彩。</div>
+</div>
+
+<script>
+let gDataA = [];
+let gDataB = [];
+
+function nCr(n, r) {
+  if (r > n) return 0;
+  if (r === 0 || r === n) return 1;
+  let res = 1;
+  for (let i = 1; i <= r; i++) res = res * (n - i + 1) / i;
+  return Math.round(res);
+}
+
+function calcAmount(rCount, bCount, type, isAppend) {
+  let count = type === 'ssq' ? nCr(rCount, 6) * nCr(bCount, 1) : nCr(rCount, 5) * nCr(bCount, 2);
+  let price = (type === 'dlt' && isAppend) ? 3 : 2;
+  return { count, amount: count * price };
+}
+
+function switchTab(tabId) {
+  const ev = window.event;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+  if (ev && ev.target) ev.target.classList.add('active');
+  else {
+    const tab = document.querySelector(`.tab[onclick*="'${tabId}'"]`);
+    if (tab) tab.classList.add('active');
+  }
+  document.getElementById(`tab-${tabId}`).classList.add('active');
+}
+
+function updateState(type) {
+  if (type === 'dlt' && gDataB.length > 0) {
+    processB(gDataB, document.getElementById('status-dlt'), document.getElementById('result-dlt'), document.querySelector('#tab-dlt .btn-run'));
+  }
+}
+
+function fmtBalls(balls, type) {
+  let sorted = [...balls].sort((a,b)=>a-b);
+  return sorted.map(x => `<span class="ball ${type}">${String(x).padStart(2,"0")}</span>`).join("");
+}
+
+function copyTicket(btn, reds, blues) {
+  let rStr = [...reds].sort((a,b)=>a-b).map(x=>String(x).padStart(2,'0')).join(".");
+  let bStr = [...blues].sort((a,b)=>a-b).map(x=>String(x).padStart(2,'0')).join(".");
+  let str = `${rStr}+${bStr}(1倍)`;
+  navigator.clipboard.writeText(str).then(() => {
+    btn.innerText = "已复制!"; btn.style.background = "#4caf50";
+    setTimeout(() => { btn.innerText = "复制"; btn.style.background = "#2196f3"; }, 1500);
+  }).catch(() => {
+    prompt("请手动复制：", str);
+  });
+}
+
+function getCombinations(arr, size) {
+  let result = [];
+  function helper(start, current) {
+    if(current.length === size) { result.push([...current]); return; }
+    for(let i = start; i < arr.length; i++) {
+      current.push(arr[i]); helper(i + 1, current); current.pop();
+    }
+  }
+  helper(0, []);
+  return result;
+}
+
+function matchScoreA(rList, bList, winR, winB) {
+  let r = rList.filter(x => winR.includes(x)).length;
+  let b = bList[0] === winB ? 1 : 0;
+  if (r === 6 && b === 1) return { score: 5000000, level: 1 };
+  if (r === 6 && b === 0) return { score: 200000, level: 2 };
+  if (r === 5 && b === 1) return { score: 3000, level: 3 };
+  if ((r === 5 && b === 0) || (r === 4 && b === 1)) return { score: 200, level: 4 };
+  if ((r === 4 && b === 0) || (r === 3 && b === 1)) return { score: 10, level: 5 };
+  if (b === 1) return { score: 5, level: 6 };
+  return { score: 0, level: 0 };
+}
+
+function matchScoreB(fList, bList, winF, winB, isAppend) {
+  let f = fList.filter(x => winF.includes(x)).length;
+  let b = bList.filter(x => winB.includes(x)).length;
+  let base = 0, add = 0, level = 0;
+  if (f===5 && b===2) { base = 5000000; add = 4000000; level = 1; }
+  else if (f===5 && b===1) { base = 100000; add = 80000; level = 2; }
+  else if (f===5 && b===0) { base = 10000; level = 3; }
+  else if (f===4 && b===2) { base = 3000; level = 4; }
+  else if (f===4 && b===1) { base = 300; level = 5; }
+  else if (f===3 && b===2) { base = 200; level = 6; }
+  else if (f===4 && b===0) { base = 100; level = 7; }
+  else if ((f===3 && b===1) || (f===2 && b===2)) { base = 15; level = 8; }
+  else if ((f===3 && b===0) || (f===2 && b===1) || (f===1 && b===2) || (f===0 && b===2)) { base = 5; level = 9; }
+  return { score: isAppend ? base + add : base, level: level };
+}
+
+function calcComplexA(rList, bList, winR, winB) {
+  let totalScore = 0, bestLevel = 0;
+  for(let rc of getCombinations(rList, 6)) {
+    for(let bc of getCombinations(bList, 1)) {
+      let res = matchScoreA(rc, bc[0], winR, winB);
+      totalScore += res.score;
+      if (res.level > 0 && (bestLevel === 0 || res.level < bestLevel)) bestLevel = res.level;
+    }
+  }
+  return { score: totalScore, level: bestLevel };
+}
+
+function calcComplexB(fList, bList, winF, winB, isAppend) {
+  let totalScore = 0, bestLevel = 0;
+  for(let fc of getCombinations(fList, 5)) {
+    for(let bc of getCombinations(bList, 2)) {
+      let res = matchScoreB(fc, bc, winF, winB, isAppend);
+      totalScore += res.score;
+      if (res.level > 0 && (bestLevel === 0 || res.level < bestLevel)) bestLevel = res.level;
+    }
+  }
+  return { score: totalScore, level: bestLevel };
+}
+
+function updateUI(type) {
+  const kHist = type === 'ssq' ? 'histA' : 'histB';
+  let hList = JSON.parse(localStorage.getItem(kHist) || '[]');
+  let uniqueMap = new Map();
+  hList.forEach(item => uniqueMap.set(item.p, item));
+  hList = Array.from(uniqueMap.values());
+  localStorage.setItem(kHist, JSON.stringify(hList));
+
+  let totalWin = hList.reduce((sum, item) => sum + (item.t || 0), 0);
+  let totalExpense = hList.reduce((sum, item) => sum + (item.cost || 0), 0);
+  let profit = totalWin - totalExpense;
+
+  document.getElementById(`total-${type}`).innerText = totalWin.toLocaleString();
+  document.getElementById(`expense-${type}`).innerText = totalExpense.toLocaleString();
+  let profitEl = document.getElementById(`profit-${type}`);
+  profitEl.innerText = (profit > 0 ? '+' : '') + profit.toLocaleString();
+  profitEl.className = 'score-profit ' + (profit >= 0 ? 'profit-plus' : 'profit-minus');
+
+  document.getElementById(`score-board-${type}`).style.display = 'flex';
+  let panel = document.getElementById(`history-panel-${type}`);
+  if(hList.length === 0) {
+    panel.innerHTML = '<div style="text-align:center;color:#999;padding:10px;">暂无记录</div>';
+    return;
+  }
+
+  hList.sort((a,b) => parseInt(b.p) - parseInt(a.p));
+  panel.innerHTML = hList.map(item => {
+    let appendText = item.append ? '<span style="color:#d32f2f;font-size:12px;">(含追加)</span>' : '';
+    let levelTag = '';
+    if (item.level === 1) levelTag = '<span class="level-tag level-1">一等奖</span>';
+    if (item.level === 2) levelTag = '<span class="level-tag level-2">二等奖</span>';
+    let net = (item.t || 0) - (item.cost || 0);
+    let netText = net >= 0 ? `净赚 +${net}元` : `净亏 ${net}元`;
+    let netStyle = net >= 0 ? 'color:#2e7d32;font-weight:bold;' : 'color:#c62828;font-weight:bold;';
+    return `<div class="history-item">
+      <b>第 ${item.p} 期：</b> 投入 ${item.cost || 0}元 ｜ 中奖 <span class="highlight">${item.t || 0}元</span> ｜ <span style="${netStyle}">${netText}</span>${appendText} ${levelTag}
+    </div>`;
+  }).join('');
+}
+
+function toggleHistory(type) {
+  let panel = document.getElementById(`history-panel-${type}`);
+  panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+}
+
+function getManualData(type) { return JSON.parse(localStorage.getItem(`manual_${type}`) || '[]'); }
+function saveManualData(type, data) {
+  let list = getManualData(type);
+  let idx = list.findIndex(x => x.p === data.p);
+  if (idx >= 0) list[idx] = data; else list.push(data);
+  localStorage.setItem(`manual_${type}`, JSON.stringify(list));
+}
+
+function extractLotteryItem(j, type) {
+  if (!j) return null;
+  let cand = [];
+  if (Array.isArray(j)) cand = j;
+  else {
+    const containers = [j.data, j.list, j.result, j.value, j.rows, j.items];
+    for (const c of containers) {
+      if (!c) continue;
+      if (Array.isArray(c)) cand.push(...c);
+      else if (typeof c === 'object') {
+        if (Array.isArray(c.list)) cand.push(...c.list);
+        else cand.push(c);
+      }
+    }
+    cand.push(j);
+  }
+  for (const item of cand) {
+    if (!item || typeof item !== 'object') continue;
+    const pRaw = item.code || item.issue || item.expect || item.period || item.lotteryDrawNum || item.q || item.p;
+    if (!pRaw || !/^\d{4,}$/.test(String(pRaw).trim())) continue;
+    const p = String(pRaw).trim();
+    if (type === 'ssq') {
+      let f = item.red || item.redBall || item.reds || item.front || item.f || item.openCode || item.numbers;
+      let b = item.blue || item.blueBall || item.blues || item.back || item.b;
+      if (typeof f === 'string' && (b === undefined || b === null || b === '')) {
+        const m = f.match(/\d+/g);
+        if (m && m.length >= 7) { f = m.slice(0,6).map(Number); b = m[6]; }
+      }
+      if (typeof f === 'string') f = f.match(/\d+/g)?.map(Number) || [];
+      if (typeof b === 'string') { const bm = b.match(/\d+/g); b = bm ? Number(bm[0]) : Number(b); }
+      if (Array.isArray(f) && f.length >= 6 && b !== undefined) {
+        const fNums = f.slice(0,6).map(Number).sort((a,b)=>a-b);
+        let bNum = Array.isArray(b) ? Number(b[0]) : Number(b);
+        if (fNums.every(x=>x>=1&&x<=33) && bNum>=1 && bNum<=16) {
+          return { p, f: fNums, b: [bNum] };
+        }
+      }
+    } else {
+      let f = item.front || item.red || item.f || item.frontArea || item.numbers;
+      let b = item.back || item.blue || item.b || item.backArea;
+      let combined = item.lotteryDrawResult || item.openCode || item.drawResult || item.result;
+      if (typeof combined === 'string' && (combined.match(/\d+/g)?.length || 0) >= 7) {
+        const nums = combined.match(/\d+/g).map(Number);
+        f = nums.slice(0,5); b = nums.slice(5,7);
+      }
+      if (typeof f === 'string') f = f.match(/\d+/g)?.map(Number) || [];
+      if (typeof b === 'string') b = b.match(/\d+/g)?.map(Number) || [];
+      if (Array.isArray(f) && Array.isArray(b) && f.length >= 5 && b.length >= 2) {
+        const fNums = f.slice(0,5).map(Number).sort((a,b)=>a-b);
+        const bNums = b.slice(0,2).map(Number).sort((a,b)=>a-b);
+        if (fNums.every(x=>x>=1&&x<=35) && bNums.every(x=>x>=1&&x<=12)) {
+          return { p, f: fNums, b: bNums };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+async function fetchSSQData() {
+  const bases = [
+    'https://fastly.jsdelivr.net/gh/wangdaodao/DoubleColorBall@main/data/',
+    'https://cdn.jsdelivr.net/gh/wangdaodao/DoubleColorBall@main/data/',
+    'https://gcore.jsdelivr.net/gh/wangdaodao/DoubleColorBall@main/data/',
+    'https://testingcf.jsdelivr.net/gh/wangdaodao/DoubleColorBall@main/data/',
+    'https://raw.githubusercontent.com/wangdaodao/DoubleColorBall/main/data/',
+    'https://ghproxy.net/https://raw.githubusercontent.com/wangdaodao/DoubleColorBall/main/data/'
+  ];
+  let map = new Map();
+
+  for (const b of bases) {
+    try {
+      const res = await fetch(b + 'latest.json?t=' + Date.now());
+      if (!res.ok) continue;
+      const j = await res.json();
+      const item = j.latest || (j.data && j.data[0]) || j;
+      if (item && (item.code || item.issue || item.p) && (item.red || item.f)) {
+        const p = String(item.code || item.issue || item.p);
+        const f = (item.red || item.f).map(Number).sort((a,b)=>a-b);
+        const bArr = item.blue !== undefined ? [Number(item.blue)] : (item.b ? item.b.map(Number) : []);
+        if (f.length === 6 && bArr.length >= 1) { map.set(p, { p, f, b: [bArr[0]] }); break; }
+      }
+    } catch(e) {}
+  }
+
+  const nowY = new Date().getFullYear();
+  for (let y = nowY - 5; y <= nowY; y++) {
+    for (const b of bases) {
+      try {
+        const res = await fetch(`${b}${y}.json?t=${Date.now()}`);
+        if (!res.ok) continue;
+        const j = await res.json();
+        const arr = Array.isArray(j) ? j : (j.data && Array.isArray(j.data) ? j.data : []);
+        if (arr.length) {
+          arr.forEach(item => {
+            const p = String(item.code || item.issue || item.p);
+            const f = (item.red || item.f || []).map(Number).sort((a,b)=>a-b);
+            const bArr = item.blue !== undefined ? [Number(item.blue)] : (item.b ? item.b.map(Number) : []);
+            if (p && f.length === 6 && bArr.length >= 1) map.set(p, { p, f, b: [bArr[0]] });
+          });
+          break;
+        }
+      } catch(e) {}
+    }
+  }
+
+  const liveApis = [
+    'https://api.pearktrue.cn/api/lottery/?type=ssq',
+    'https://api.vvhan.com/api/lottery?type=ssq',
+    'https://api.oioweb.cn/api/lottery?type=ssq',
+    'https://api.52vmy.cn/api/query/lottery?type=ssq',
+    'https://api.qqsuu.cn/api/dm-lottery?type=ssq'
+  ];
+  for (const u of liveApis) {
+    try {
+      const res = await fetch(u + '&t=' + Date.now());
+      if (!res.ok) continue;
+      const j = await res.json();
+      const item = extractLotteryItem(j, 'ssq');
+      if (item) { map.set(item.p, item); break; }
+    } catch(e) {}
+  }
+
+  const cached = JSON.parse(localStorage.getItem('cache_ssq') || '[]');
+  cached.forEach(item => { if (!map.has(item.p)) map.set(item.p, item); });
+  getManualData('ssq').forEach(item => map.set(item.p, item));
+
+  gDataA = Array.from(map.values()).sort((a,b) => parseInt(a.p) - parseInt(b.p));
+  if (gDataA.length > 0) localStorage.setItem('cache_ssq', JSON.stringify(gDataA));
+  if (gDataA.length === 0) throw new Error('双色球数据拉取失败，请检查网络或手动输入');
+  return gDataA;
+}
+
+async function fetchDLTData() {
+  let map = new Map();
+
+  const liveApis = [
+    'https://api.pearktrue.cn/api/lottery/?type=dlt',
+    'https://api.vvhan.com/api/lottery?type=dlt',
+    'https://api.oioweb.cn/api/lottery?type=dlt',
+    'https://api.52vmy.cn/api/query/lottery?type=dlt',
+    'https://api.qqsuu.cn/api/dm-lottery?type=dlt'
+  ];
+  for (const u of liveApis) {
+    try {
+      const res = await fetch(u + '&t=' + Date.now());
+      if (!res.ok) continue;
+      const j = await res.json();
+      const item = extractLotteryItem(j, 'dlt');
+      if (item) { map.set(item.p, item); break; }
+    } catch(e) {}
+  }
+
+  const jsonUrls = [
+    'https://fastly.jsdelivr.net/gh/musketeer0/lottery-data@main/lottery_data.json',
+    'https://cdn.jsdelivr.net/gh/musketeer0/lottery-data@main/lottery_data.json',
+    'https://gcore.jsdelivr.net/gh/musketeer0/lottery-data@main/lottery_data.json',
+    'https://raw.githubusercontent.com/musketeer0/lottery-data/main/lottery_data.json',
+    'https://ghproxy.net/https://raw.githubusercontent.com/musketeer0/lottery-data/main/lottery_data.json'
+  ];
+  for (const u of jsonUrls) {
+    try {
+      const res = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now());
+      if (!res.ok) continue;
+      const j = await res.json();
+      let list = [];
+      if (j && j.dlt && Array.isArray(j.dlt.list)) list = j.dlt.list;
+      else if (j && j.dlt && Array.isArray(j.dlt)) list = j.dlt;
+      else if (Array.isArray(j)) list = j;
+      if (list.length) {
+        list.forEach(it => {
+          let f = it.front || it.f || it.red;
+          let b = it.back || it.b || it.blue;
+          if (it.lotteryDrawResult) {
+            const nums = String(it.lotteryDrawResult).match(/\d+/g)?.map(Number) || [];
+            f = nums.slice(0,5); b = nums.slice(5,7);
+          }
+          const p = String(it.issue || it.q || it.code || it.p || it.lotteryDrawNum || '');
+          if (p && Array.isArray(f) && Array.isArray(b) && f.length>=5 && b.length>=2) {
+            map.set(p, { p, f: f.slice(0,5).map(Number).sort((a,b)=>a-b), b: b.slice(0,2).map(Number).sort((a,b)=>a-b) });
+          }
+        });
+        if (map.size) break;
+      }
+    } catch(e) {}
+  }
+
+  if (map.size < 50) {
+    const apiBase = 'https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry?gameNo=85&provinceId=0&pageSize=100&isVerify=1&pageNo=';
+    const proxyWraps = [
+      u => u,
+      u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+      u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u),
+      u => 'https://corsproxy.io/?' + encodeURIComponent(u)
+    ];
+    for (const p of [1,2,3]) {
+      let got = false;
+      for (const wrap of proxyWraps) {
+        try {
+          const res = await fetch(wrap(apiBase + p) + '&t=' + Date.now());
+          if (!res.ok) continue;
+          const j = await res.json();
+          const list = j?.value?.list || j?.data?.list;
+          if (Array.isArray(list) && list.length) {
+            list.forEach(it => {
+              const nums = String(it.lotteryDrawResult || '').match(/\d+/g)?.map(Number) || [];
+              if (nums.length >= 7) {
+                map.set(String(it.lotteryDrawNum), {
+                  p: String(it.lotteryDrawNum),
+                  f: nums.slice(0,5).sort((a,b)=>a-b),
+                  b: nums.slice(5,7).sort((a,b)=>a-b)
+                });
+              }
+            });
+            got = true;
+            break;
+          }
+        } catch(e) {}
+      }
+      if (!got && map.size > 0) break;
+    }
+  }
+
+  const cached = JSON.parse(localStorage.getItem('cache_dlt') || '[]');
+  cached.forEach(item => { if (!map.has(item.p)) map.set(item.p, item); });
+  getManualData('dlt').forEach(item => map.set(item.p, item));
+
+  gDataB = Array.from(map.values()).sort((a,b) => parseInt(a.p) - parseInt(b.p));
+  if (gDataB.length > 0) localStorage.setItem('cache_dlt', JSON.stringify(gDataB));
+  if (gDataB.length === 0) throw new Error('大乐透数据拉取失败，请检查网络或手动输入');
+  return gDataB;
+}
+
+async function fetchData(type) {
+  const btn = document.querySelector(`#tab-${type} .btn-run`);
+  const statusEl = document.getElementById(`status-${type}`);
+  const resultEl = document.getElementById(`result-${type}`);
+  btn.disabled = true; resultEl.style.display = 'none';
+  statusEl.innerHTML = `正在拉取最新数据...`;
+
+  try {
+    if (type === 'ssq') {
+      await fetchSSQData();
+      processA(gDataA, statusEl, resultEl, btn);
+    } else {
+      await fetchDLTData();
+      processB(gDataB, statusEl, resultEl, btn);
+    }
+  } catch (e) {
+    statusEl.innerHTML = `❌ 获取失败：${e.message}<br>请稍后重试，或在上方手动输入当期号码。`;
+    btn.disabled = false;
+  }
+}
+
+function addManualData(type) {
+  const val = document.getElementById(`manualInput-${type}`).value.trim();
+  if(!val) return alert("请输入完整号码！");
+  const p = val.split(/\s+/);
+
+  if (type === 'ssq') {
+    if(p.length < 8) return alert("双色球格式错误，需要8个数字（期号+6红+1蓝）。");
+    const batch = String(p[0]);
+    const f = p.slice(1, 7).map(Number).sort((a,b)=>a-b);
+    const b = [Number(p[7])];
+    saveManualData('ssq', { p: batch, f, b });
+    let map = new Map(gDataA.map(item => [item.p, item]));
+    map.set(batch, { p: batch, f, b });
+    gDataA = Array.from(map.values()).sort((a, b) => parseInt(a.p) - parseInt(b.p));
+    localStorage.setItem('cache_ssq', JSON.stringify(gDataA));
+    processA(gDataA, document.getElementById('status-ssq'), document.getElementById('result-ssq'), document.querySelector('#tab-ssq .btn-run'));
+  } else {
+    if(p.length < 8) return alert("大乐透格式错误，需要8个数字（期号+5前区+2后区）。");
+    const batch = String(p[0]);
+    const f = p.slice(1, 6).map(Number).sort((a,b)=>a-b);
+    const b = p.slice(6, 8).map(Number).sort((a,b)=>a-b);
+    saveManualData('dlt', { p: batch, f, b });
+    let map = new Map(gDataB.map(item => [item.p, item]));
+    map.set(batch, { p: batch, f, b });
+    gDataB = Array.from(map.values()).sort((a, b) => parseInt(a.p) - parseInt(b.p));
+    localStorage.setItem('cache_dlt', JSON.stringify(gDataB));
+    processB(gDataB, document.getElementById('status-dlt'), document.getElementById('result-dlt'), document.querySelector('#tab-dlt .btn-run'));
+  }
+
+  document.getElementById(`manualInput-${type}`).value = "";
+  alert(`✅ 已更新至第 ${p[0]} 期！`);
+}
+
+function calcTransfer(history) {
+  const nextMap = new Map();
+  for(let i = 0; i < history.length - 1; i++) {
+    const cur = history[i], nxt = history[i+1];
+    for(let n of cur.f) {
+      for(let m of nxt.f) {
+        if(!nextMap.has(n)) nextMap.set(n, new Map());
+        const inner = nextMap.get(n);
+        inner.set(m, (inner.get(m) || 0) + 1);
+      }
+    }
+  }
+  const pool = new Map();
+  const last = history[history.length - 1];
+  for(let n of last.f) {
+    if(nextMap.has(n)) {
+      [...nextMap.get(n).entries()].sort((a,b)=>b[1]-a[1]).slice(0, 4).forEach(([num, freq]) => pool.set(num, (pool.get(num)||0) + freq));
+    }
+  }
+  return [...pool.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+}
+
+function calcCold(history, type) {
+  let act = {}, totalN = history.length;
+  const maxBall = type === 'ssq' ? 33 : 35;
+  for(let i=1; i<=maxBall; i++) act[i] = 0;
+  history.forEach(item => { item.f.forEach(n => { if(act[n] !== undefined) act[n]++; }); });
+  let theo = type === 'ssq' ? totalN * (6 / 33) : totalN * (5 / 35);
+  let missList = [];
+  for(let k in act) {
+    missList.push({ num: parseInt(k), miss: theo - act[k], actual: act[k] });
+  }
+  return missList.sort((a,b) => b.miss - a.miss);
+}
+
+function filterCombination(nums, type, lastNums) {
+  let len = nums.length;
+  let odd = nums.filter(n => n % 2 !== 0).length;
+  let sum = nums.reduce((a,b) => a + b, 0);
+  let c = 0, maxC = 0;
+  for(let i=1; i<len; i++) {
+    if(nums[i] === nums[i-1] + 1) { c++; maxC = Math.max(maxC, c); } else { c = 0; }
+  }
+  if (type === 'ssq' && !nums.some(n => n >= 32)) return false;
+  if (type === 'dlt' && !nums.some(n => n >= 32)) return false;
+  if (type === 'ssq' && (sum < 80 || sum > 125)) return false;
+  if (type === 'dlt' && (sum < 75 || sum > 110)) return false;
+  let span = nums[nums.length-1] - nums[0];
+  if (span < 15) return false;
+  if(maxC >= 2) return false;
+
+  if(type === 'ssq') {
+    if(len === 6 && (odd < 2 || odd > 4)) return false;
+    let big = nums.filter(n => n >= 17).length;
+    if(len === 6 && (big < 2 || big > 4)) return false;
+    let z1 = nums.filter(n => n <= 11).length, z2 = nums.filter(n => n >= 12 && n <= 22).length, z3 = nums.filter(n => n >= 23).length;
+    if(z1 === 0 || z2 === 0 || z3 === 0) return false;
+  } else {
+    if(len === 5 && (odd < 2 || odd > 3)) return false;
+    let big = nums.filter(n => n >= 18).length;
+    if(len === 5 && (big < 2 || big > 3)) return false;
+    let z1 = nums.filter(n => n <= 12).length, z2 = nums.filter(n => n >= 13 && n <= 24).length, z3 = nums.filter(n => n >= 25).length;
+    let az = 0; if(z1 > 0) az++; if(z2 > 0) az++; if(z3 > 0) az++;
+    if(az < 2) return false;
+  }
+
+  if(lastNums) {
+    let rep = nums.filter(n => lastNums.includes(n)).length;
+    if(rep > 2) return false;
+  }
+
+  let tails = nums.map(n => n % 10), tCount = {};
+  for(let t of tails) {
+    tCount[t] = (tCount[t] || 0) + 1;
+    if(tCount[t] > 2) return false;
+  }
+  return true;
+}
+
+function generateTickets(pool, sizes, type, lastNums) {
+  let numPool = pool.map(x => x.num || x);
+  let base = [];
+  function findBase(s, cur) {
+    if(cur.length === sizes[0]) {
+      if(filterCombination(cur, type, lastNums)) { base = [...cur]; return true; }
+      return false;
+    }
+    for(let i = s; i < numPool.length; i++) {
+      cur.push(numPool[i]);
+      if(findBase(i + 1, cur)) return true;
+      cur.pop();
+    }
+    return false;
+  }
+  findBase(0, []);
+  if(base.length === 0) base = numPool.slice(0, sizes[0]).sort((a,b)=>a-b);
+
+  function expand(cur, sz) {
+    let res = [...cur];
+    for(let num of numPool) {
+      if(res.includes(num)) continue;
+      let test = [...res, num].sort((a,b)=>a-b);
+      let c=0, mc=0;
+      for(let i=1;i<test.length;i++){ if(test[i]===test[i-1]+1){c++;mc=Math.max(mc,c);}else{c=0;} }
+      if(mc < 2) { res = test; if(res.length === sz) break; }
+    }
+    if(res.length < sz) {
+      for(let num of numPool) { if(!res.includes(num)) res.push(num); if(res.length === sz) break; }
+    }
+    return res.sort((a,b)=>a-b);
+  }
+  return { base: base, mid: expand(base, sizes[1]), max: expand(expand(base, sizes[1]), sizes[2]) };
+}
+
+function updateCostSummary(type) {
+  const isSSQ = type === 'ssq';
+  const history = isSSQ ? gDataA : gDataB;
+  if (!history.length) return;
+  const latest = history[history.length - 1];
+  const nxtP = String(parseInt(latest.p) + 1);
+  const pending = JSON.parse(localStorage.getItem(isSSQ ? 'pA' : 'pB') || '[]');
+  const rec = pending.find(r => r.targetPeriod === nxtP);
+  const isAppend = type === 'dlt' ? document.getElementById('dlt-append').checked : false;
+  const unitPrice = isSSQ ? 2 : (isAppend ? 3 : 2);
+  const baseCost = unitPrice * 2;
+  let compCost = 0, compDesc = '';
+
+  if (rec && rec.complex && rec.complex.r && rec.complex.b) {
+    const info = calcAmount(rec.complex.r.length, rec.complex.b.length, type, isAppend);
+    compCost = info.amount;
+    compDesc = ` + 复式(${rec.complex.r.length}+${rec.complex.b.length}，${info.count}注${compCost}元)`;
+  }
+  const total = baseCost + compCost;
+  const el = document.getElementById(`cost-summary-${type}`);
+  if (el) {
+    el.innerHTML = `本期（第 ${nxtP} 期）预计投入：单式(${unitPrice}元) + 冷号(${unitPrice}元)${compDesc} = <b style="color:#d32f2f;">合计 ${total} 元</b>`;
+  }
+}
+
+function restoreCustomResult(type) {
+  const isSSQ = type === 'ssq';
+  const history = isSSQ ? gDataA : gDataB;
+  if (!history.length) return;
+  const nxtP = String(parseInt(history[history.length - 1].p) + 1);
+  const pending = JSON.parse(localStorage.getItem(isSSQ ? 'pA' : 'pB') || '[]');
+  const rec = pending.find(r => r.targetPeriod === nxtP);
+  const resEl = document.getElementById(`custom-result-${type}`);
+
+  if (!rec || !rec.complex || !rec.complex.r || !rec.complex.b) {
+    if (resEl) resEl.style.display = 'none';
+    return;
+  }
+
+  const { r, b } = rec.complex;
+  const rCount = r.length, bCount = b.length;
+  const isAppend = !isSSQ && document.getElementById('dlt-append').checked;
+  const priceInfo = calcAmount(rCount, bCount, type, isAppend);
+  const appendLabel = isAppend ? '<span style="color:red;font-size:12px;">(含追加)</span>' : '';
+
+  resEl.style.display = 'block';
+  resEl.innerHTML = `
+    <div class="custom-result-header">
+      <div style="font-weight:bold; color:#4a148c; font-size:15px;">
+        本期复式 ${rCount}+${bCount} ${appendLabel}：
+        <span class="price-tag">${priceInfo.count}注 ${priceInfo.amount}元</span>
+      </div>
+      <button class="copy-btn" onclick="copyTicket(this, ${JSON.stringify(r)}, ${JSON.stringify(b)})">一键复制</button>
+    </div>
+    <div style="padding-top:5px;">${fmtBalls(r, 'red')} <span style="margin:0 5px;font-weight:bold">+</span> ${fmtBalls(b, 'blue')}</div>
+    <div style="font-size:12px;color:#2e7d32;margin-top:6px;">✅ 已纳入第 ${nxtP} 期累计支出与中奖核算</div>
+  `;
+}
+
+function processA(history, statusEl, resultEl, btn) {
+  const latest = history[history.length - 1];
+  const lastNums = latest.f;
+  const lNum = parseInt(latest.p);
+  const nxtP = String(lNum + 1);
+
+  let pending = JSON.parse(localStorage.getItem('pA') || '[]');
+  let uniqueMap = new Map();
+  pending.forEach(item => uniqueMap.set(item.targetPeriod, item));
+  pending = Array.from(uniqueMap.values());
+
+  let hRec = JSON.parse(localStorage.getItem('histA') || '[]');
+  const rem = [];
+  let hasHighWin = false, highWinMsg = '';
+
+  for(let r of pending) {
+    if(parseInt(r.targetPeriod) === lNum) {
+      let resBase = calcComplexA(r.base.r, [r.base.b], latest.f, latest.b[0]);
+      let resCold = calcComplexA(r.cold.r, [r.cold.b], latest.f, latest.b[0]);
+      let totalScore = resBase.score + resCold.score;
+      let bestLevel = Math.min(resBase.level || 99, resCold.level || 99);
+      let cost = 4;
+
+      if (r.complex && r.complex.r && r.complex.b) {
+        let resComp = calcComplexA(r.complex.r, r.complex.b, latest.f, latest.b[0]);
+        totalScore += resComp.score;
+        bestLevel = Math.min(bestLevel, resComp.level || 99);
+        cost += calcAmount(r.complex.r.length, r.complex.b.length, 'ssq', false).amount;
+      }
+      if (bestLevel === 99) bestLevel = 0;
+
+      if ((bestLevel === 1 || bestLevel === 2) && !hasHighWin) {
+        hasHighWin = true;
+        highWinMsg = `第 ${r.targetPeriod} 期命中 ${bestLevel === 1 ? '一等奖' : '二等奖'}！`;
+      }
+      if (!hRec.some(h => h.p === r.targetPeriod)) {
+        hRec.push({ p: r.targetPeriod, t: totalScore, cost: cost, level: bestLevel });
+      }
+    } else if(parseInt(r.targetPeriod) > lNum) {
+      rem.push(r);
+    }
+  }
+
+  localStorage.setItem('histA', JSON.stringify(hRec));
+  updateUI('ssq');
+  if (hasHighWin) setTimeout(() => alert(`🎉 恭喜！历史预测中，${highWinMsg}`), 500);
+
+  const redPool = calcTransfer(history);
+  const coldPoolObjs = calcCold(history, 'ssq');
+
+  document.getElementById('latest-ssq').innerHTML = `最新一期开奖 (<b>${latest.p}</b>期)：<br>${fmtBalls(latest.f, 'red')} <span style="margin:0 5px;font-weight:bold">+</span> ${fmtBalls(latest.b, 'blue')}`;
+  document.getElementById('pool-ssq').innerHTML = `红球候选池Top15：${redPool.slice(0, 15).map(x=>String(x).padStart(2,'0')).join(" ")}`;
+  document.getElementById('target-period-title-ssq').innerHTML = `预测下一期：第 <b>${nxtP}</b> 期号码（待开奖）`;
+
+  const blueMap = new Map();
+  let lastBlue = latest.b[0];
+  for(let i=0; i < history.length - 1; i++) {
+    if(history[i].b[0] === lastBlue) blueMap.set(history[i+1].b[0], (blueMap.get(history[i+1].b[0])||0) + 1);
+  }
+  const bEnt = [...blueMap.entries()].sort((a,b)=>b[1]-a[1]);
+  const tB1 = bEnt.length > 0 ? bEnt[0][0] : 1;
+
+  const { base } = generateTickets(redPool.map(x=>({num:x})), [6, 7, 8], 'ssq', lastNums);
+  const { base: coldT } = generateTickets(coldPoolObjs, [6, 7, 8], 'ssq', lastNums);
+
+  let bCount = new Array(17).fill(0);
+  history.forEach(item => { if(item.b[0] >=1 && item.b[0] <=16) bCount[item.b[0]]++; });
+  let mBlueList = [];
+  for(let i=1; i<=16; i++) mBlueList.push({ num: i, miss: history.length * (1/16) - bCount[i] });
+  mBlueList.sort((a,b)=>b.miss - a.miss);
+  const coldB = mBlueList[0].num;
+
+  let nextRec = rem.find(r => r.targetPeriod === nxtP);
+  if (nextRec) {
+    nextRec.base = { r: base, b: tB1 };
+    nextRec.cold = { r: coldT, b: coldB };
+  } else {
+    nextRec = { targetPeriod: nxtP, base: { r: base, b: tB1 }, cold: { r: coldT, b: coldB } };
+    rem.push(nextRec);
+  }
+  localStorage.setItem('pA', JSON.stringify(rem));
+
+  document.getElementById('tickets-ssq').innerHTML = `
+    <div class="ticket">
+      <div class="ticket-header">
+        <div class="ticket-title">单式 6+1：<span class="price-tag">1注 2元</span></div>
+        <button class="copy-btn" onclick="copyTicket(this, ${JSON.stringify(base)}, [${tB1}])">复制</button>
+      </div>
+      <div>${fmtBalls(base, 'red')} <span style="margin:0 5px;font-weight:bold">+</span> ${fmtBalls([tB1], 'blue')}</div>
+    </div>
+  `;
+
+  let coldTipHtml = coldPoolObjs.slice(0, 5).map(x => `号码 <b>${String(x.num).padStart(2,'0')}</b> (少出 ${x.miss.toFixed(1)} 次)`).join("；<br>");
+  document.getElementById('cold-ticket-ssq').innerHTML = `
+    <div class="ticket-header">
+      <div class="ticket-title">冷号回补 6+1：<span class="price-tag">1注 2元</span></div>
+      <button class="copy-btn" onclick="copyTicket(this, ${JSON.stringify(coldT)}, [${coldB}])">复制</button>
+    </div>
+    <div class="cold-pool" style="line-height:1.8;"><b>Top5最冷红球：</b><br>${coldTipHtml}</div>
+    <div style="margin-top:10px;">${fmtBalls(coldT, 'red')} <span style="margin:0 5px;font-weight:bold">+</span> ${fmtBalls([coldB], 'blue')}</div>
+  `;
+
+  updateCostSummary('ssq');
+  restoreCustomResult('ssq');
+
+  resultEl.style.display = 'block';
+  statusEl.innerHTML = `分析完成！已基于 <strong>${history.length}</strong> 期数据计算。`;
+  btn.disabled = false;
+}
+
+function processB(history, statusEl, resultEl, btn) {
+  const latest = history[history.length - 1];
+  const lastNums = latest.f;
+  const lNum = parseInt(latest.p);
+  const nxtP = String(lNum + 1);
+  const isAppend = document.getElementById('dlt-append').checked;
+  const unitPrice = isAppend ? 3 : 2;
+
+  let pending = JSON.parse(localStorage.getItem('pB') || '[]');
+  let uniqueMap = new Map();
+  pending.forEach(item => uniqueMap.set(item.targetPeriod, item));
+  pending = Array.from(uniqueMap.values());
+
+  let hRec = JSON.parse(localStorage.getItem('histB') || '[]');
+  const rem = [];
+  let hasHighWin = false, highWinMsg = '';
+
+  for(let r of pending) {
+    if(parseInt(r.targetPeriod) === lNum) {
+      let rAppend = r.isAppend || false;
+      let resBase = calcComplexB(r.base.r, r.base.b, latest.f, latest.b, rAppend);
+      let resCold = calcComplexB(r.cold.r, r.cold.b, latest.f, latest.b, rAppend);
+      let totalScore = resBase.score + resCold.score;
+      let bestLevel = Math.min(resBase.level || 99, resCold.level || 99);
+      let rPrice = rAppend ? 3 : 2;
+      let cost = rPrice * 2;
+
+      if (r.complex && r.complex.r && r.complex.b) {
+        let resComp = calcComplexB(r.complex.r, r.complex.b, latest.f, latest.b, rAppend);
+        totalScore += resComp.score;
+        bestLevel = Math.min(bestLevel, resComp.level || 99);
+        cost += calcAmount(r.complex.r.length, r.complex.b.length, 'dlt', rAppend).amount;
+      }
+      if (bestLevel === 99) bestLevel = 0;
+
+      if ((bestLevel === 1 || bestLevel === 2) && !hasHighWin) {
+        hasHighWin = true;
+        highWinMsg = `第 ${r.targetPeriod} 期命中 ${bestLevel === 1 ? '一等奖' : '二等奖'}！`;
+      }
+      if (!hRec.some(h => h.p === r.targetPeriod)) {
+        hRec.push({ p: r.targetPeriod, t: totalScore, cost: cost, level: bestLevel, append: rAppend });
+      }
+    } else if(parseInt(r.targetPeriod) > lNum) {
+      rem.push(r);
+    }
+  }
+
+  localStorage.setItem('histB', JSON.stringify(hRec));
+  updateUI('dlt');
+  if (hasHighWin) setTimeout(() => alert(`🎉 恭喜！历史预测中，${highWinMsg}`), 500);
+
+  const fPool = calcTransfer(history);
+  const coldPoolObjs = calcCold(history, 'dlt');
+
+  document.getElementById('latest-dlt').innerHTML = `最新一期开奖 (<b>${latest.p}</b>期)：<br>${fmtBalls(latest.f, 'red')} <span style="margin:0 5px;font-weight:bold">+</span> ${fmtBalls(latest.b, 'blue')}`;
+  document.getElementById('pool-dlt').innerHTML = `前区候选池Top15：${fPool.slice(0, 15).map(x=>String(x).padStart(2,'0')).join(" ")}`;
+  document.getElementById('target-period-title-dlt').innerHTML = `预测下一期：第 <b>${nxtP}</b> 期号码（待开奖）`;
+
+  const bMap = new Map();
+  for(let i=0; i < history.length - 1; i++) {
+    for(let b of latest.b) {
+      if(history[i].b.includes(b)) {
+        for(let nB of history[i+1].b) bMap.set(nB, (bMap.get(nB)||0) + 1);
+      }
+    }
+  }
+  let tBs = [...bMap.entries()].sort((a,b)=>b[1]-a[1]).slice(0, 2).map(x=>x[0]).sort((a,b)=>a-b);
+  if (tBs.length < 2) tBs = [1, 2];
+
+  const { base } = generateTickets(fPool.map(x=>({num:x})), [5, 6, 8], 'dlt', lastNums);
+  const { base: coldT } = generateTickets(coldPoolObjs, [5, 6, 8], 'dlt', lastNums);
+
+  let bCount = new Array(13).fill(0);
+  history.forEach(item => { item.b.forEach(n => { if(n>=1 && n<=12) bCount[n]++; }); });
+  let mBackList = [];
+  for(let i=1; i<=12; i++) mBackList.push({ num: i, miss: history.length * (2/12) - bCount[i] });
+  mBackList.sort((a,b)=>b.miss - a.miss);
+  let coldBs = [mBackList[0].num, mBackList[1].num].sort((a,b)=>a-b);
+
+  let nextRec = rem.find(r => r.targetPeriod === nxtP);
+  if (nextRec) {
+    nextRec.base = { r: base, b: tBs };
+    nextRec.cold = { r: coldT, b: coldBs };
+    nextRec.isAppend = isAppend;
+  } else {
+    nextRec = { targetPeriod: nxtP, base: { r: base, b: tBs }, cold: { r: coldT, b: coldBs }, isAppend: isAppend };
+    rem.push(nextRec);
+  }
+  localStorage.setItem('pB', JSON.stringify(rem));
+
+  document.getElementById('tickets-dlt').innerHTML = `
+    <div class="ticket">
+      <div class="ticket-header">
+        <div class="ticket-title">单式 5+2：<span class="price-tag">1注 ${unitPrice}元</span></div>
+        <button class="copy-btn" onclick="copyTicket(this, ${JSON.stringify(base)}, ${JSON.stringify(tBs)})">复制</button>
+      </div>
+      <div>${fmtBalls(base, 'red')} <span style="margin:0 5px;font-weight:bold">+</span> ${fmtBalls(tBs, 'blue')}</div>
+    </div>
+  `;
+
+  let coldTipHtml = coldPoolObjs.slice(0, 5).map(x => `号码 <b>${String(x.num).padStart(2,'0')}</b> (少出 ${x.miss.toFixed(1)} 次)`).join("；<br>");
+  document.getElementById('cold-ticket-dlt').innerHTML = `
+    <div class="ticket-header">
+      <div class="ticket-title">冷号回补 5+2：<span class="price-tag">1注 ${unitPrice}元</span></div>
+      <button class="copy-btn" onclick="copyTicket(this, ${JSON.stringify(coldT)}, ${JSON.stringify(coldBs)})">复制</button>
+    </div>
+    <div class="cold-pool" style="line-height:1.8;"><b>Top5最冷前区：</b><br>${coldTipHtml}</div>
+    <div style="margin-top:10px;">${fmtBalls(coldT, 'red')} <span style="margin:0 5px;font-weight:bold">+</span> ${fmtBalls(coldBs, 'blue')}</div>
+  `;
+
+  updateCostSummary('dlt');
+  restoreCustomResult('dlt');
+
+  resultEl.style.display = 'block';
+  statusEl.innerHTML = `分析完成！已基于 <strong>${history.length}</strong> 期数据计算。`;
+  btn.disabled = false;
+}
+
+function generateCustom(type) {
+  const isSSQ = type === 'ssq';
+  const rCount = parseInt(document.getElementById(`${type}-r-count`).value);
+  const bCount = parseInt(document.getElementById(`${type}-b-count`).value);
+  const isAppend = type === 'dlt' ? document.getElementById('dlt-append').checked : false;
+
+  if ((isSSQ && gDataA.length === 0) || (!isSSQ && gDataB.length === 0)) {
+    alert("请先点击上方按钮拉取历史数据！");
+    return;
+  }
+
+  const history = isSSQ ? gDataA : gDataB;
+  const latest = history[history.length - 1];
+  const lastNums = latest.f;
+  const nxtP = String(parseInt(latest.p) + 1);
+  const redPool = calcTransfer(history);
+
+  const { base, mid, max } = generateTickets(redPool.map(x=>({num:x})), isSSQ ? [6, 7, 8] : [5, 6, 8], type, lastNums);
+
+  const baseSize = isSSQ ? 6 : 5;
+  const midSize = isSSQ ? 7 : 6;
+  const maxSize = 8;
+  let rCombo = [];
+
+  if (rCount <= baseSize) rCombo = [...base].sort((a,b)=>a-b);
+  else if (rCount <= midSize) rCombo = [...mid].sort((a,b)=>a-b);
+  else if (rCount <= maxSize) rCombo = [...max].sort((a,b)=>a-b);
+  else {
+    rCombo = [...max];
+    for (let num of redPool) {
+      if (rCombo.length >= rCount) break;
+      if (!rCombo.includes(num)) {
+        if (rCombo.includes(num - 1) && rCombo.includes(num - 2)) continue;
+        if (rCombo.includes(num + 1) && rCombo.includes(num + 2)) continue;
+        rCombo.push(num);
+      }
+    }
+  }
+
+  if (rCombo.length < rCount) {
+    for (let num of redPool) {
+      if (!rCombo.includes(num)) {
+        rCombo.push(num);
+        if (rCombo.length === rCount) break;
+      }
+    }
+  }
+
+  if (rCombo.length < rCount) {
+    const maxBall = isSSQ ? 33 : 35;
+    for (let num = 1; num <= maxBall && rCombo.length < rCount; num++) {
+      if (!rCombo.includes(num)) rCombo.push(num);
+    }
+  }
+  rCombo.sort((a,b)=>a-b);
+
+  const blueMap = new Map();
+  let lastBlue = latest.b[0];
+  let bEnt = [];
+
+  if (isSSQ) {
+    for(let i=0; i < history.length - 1; i++) {
+      if(history[i].b[0] === lastBlue) blueMap.set(history[i+1].b[0], (blueMap.get(history[i+1].b[0])||0) + 1);
+    }
+    bEnt = [...blueMap.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  } else {
+    for(let i=0; i < history.length - 1; i++) {
+      for(let b of latest.b) {
+        if(history[i].b.includes(b)) {
+          for(let nB of history[i+1].b) blueMap.set(nB, (blueMap.get(nB)||0) + 1);
+        }
+      }
+    }
+    bEnt = [...blueMap.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  }
+
+  let bCombo = [];
+  if (isSSQ) {
+    let allBlue = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
+    bCombo = [...new Set([...bEnt, ...allBlue])].slice(0, bCount).sort((a,b)=>a-b);
+  } else {
+    let allBack = [1,2,3,4,5,6,7,8,9,10,11,12];
+    bCombo = [...new Set([...bEnt, ...allBack])].slice(0, bCount).sort((a,b)=>a-b);
+  }
+
+  const priceInfo = calcAmount(rCount, bCount, type, isAppend);
+  const appendLabel = isAppend ? '<span style="color:red;font-size:12px;">(含追加)</span>' : '';
+
+  const key = isSSQ ? 'pA' : 'pB';
+  let pending = JSON.parse(localStorage.getItem(key) || '[]');
+  let rec = pending.find(r => r.targetPeriod === nxtP);
+  if (!rec) {
+    rec = { targetPeriod: nxtP };
+    pending.push(rec);
+  }
+  rec.complex = { r: rCombo, b: bCombo };
+  if (!isSSQ) rec.isAppend = isAppend;
+  localStorage.setItem(key, JSON.stringify(pending));
+
+  const resEl = document.getElementById(`custom-result-${type}`);
+  resEl.style.display = 'block';
+  resEl.innerHTML = `
+    <div class="custom-result-header">
+      <div style="font-weight:bold; color:#4a148c; font-size:15px;">
+        已生成 ${rCount}+${bCount} 复式 ${appendLabel}：
+        <span class="price-tag">${priceInfo.count}注 ${priceInfo.amount}元</span>
+      </div>
+      <button class="copy-btn" onclick="copyTicket(this, ${JSON.stringify(rCombo)}, ${JSON.stringify(bCombo)})">一键复制</button>
+    </div>
+    <div style="padding-top:5px;">${fmtBalls(rCombo, 'red')} <span style="margin:0 5px;font-weight:bold">+</span> ${fmtBalls(bCombo, 'blue')}</div>
+    <div style="font-size:12px;color:#2e7d32;margin-top:6px;">✅ 已纳入第 ${nxtP} 期累计支出与中奖核算</div>
+  `;
+
+  updateCostSummary(type);
+}
+
+window.onload = function() {
+  updateUI('ssq');
+  updateUI('dlt');
+};
+</script>
+</body>
+</html>
